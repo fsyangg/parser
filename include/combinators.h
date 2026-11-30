@@ -34,9 +34,7 @@ struct star
             return true;
         };
 
-        const It start = cur;
         It tmp = cur;
-
         // parse failing gives {}, bool{} == false. otherwise collector gives true
         while (bool matched{Production::parse(cur, end, collector)})
         {
@@ -48,19 +46,29 @@ struct star
             tmp = cur;
         }
 
-        cur = tmp;
+        cur = tmp; // cur might be incremented atp
         return next(cur, end, std::forward<Args>(args)..., std::move(acc));
     }
 };
 
-// TODO
 template <typename Production>
-struct plus : emits_nothing
+struct plus : star<Production>
 {
-    template <typename Iterator>
-    static constexpr auto parse(Iterator& cur, Iterator end)
+    template <typename It, typename Next, typename... Args>
+    static constexpr auto parse(It& cur, It end, Next&& next, Args&&... args)
     {
-        return Production::parse(cur, end) && star<Production>::parse(cur, end);
+        auto nonempty_cont = [&next, &args...](It& cur, It end, auto&& acc)
+        {
+            using result_t = decltype(next(cur, end, std::forward<Args>(args)..., std::move(acc)));
+            if (acc.empty())
+            {
+                return result_t{};
+            }
+            return next(cur, end, std::forward<Args>(args)..., std::move(acc));
+        };
+
+        // Args&&... in star::parse() is empty, so nonempty_cont's auto&& acc gets the accumulator
+        return star<Production>::parse(cur, end, nonempty_cont);
     }
 };
 

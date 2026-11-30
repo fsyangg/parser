@@ -7,7 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_executable(main src/main.cpp)
 
-target_compile_options(main PRIVATE -Og -g -freflection)
+target_compile_options(main PRIVATE -Og -g -freflection -fconcepts-diagnostics-depth=2)
 target_include_directories(main PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
